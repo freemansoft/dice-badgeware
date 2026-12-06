@@ -10,6 +10,7 @@ DOWN on its right edge, so their labels go beside them):
 
     +------------------------------------+---------+
     | Roll Baby Roll / Setup    total / count |  title bar 0-31
+    (Shake Shake Shake instead of Roll Baby Roll when a shake rolls)
     +------------------------------------+         |
     |                                    |  Lock   |  UP at y ~85
     |      dice area 264 x 180           |         |
@@ -44,6 +45,7 @@ ROLL_ANIM_MS = 500
 
 MONA = "/system/assets/fonts/MonaSans-Medium.af"
 TITLE = "Roll Baby Roll"
+SHAKE_TITLE = "Shake Shake Shake"  # with a Multi-Sensor Stick (devices/motion.py)
 SETUP_TITLE = "Setup"
 RIGHT_EDGE = WIDTH - 10  # right-aligned title-bar items end here
 SIZE_HEADER = 20
@@ -72,7 +74,8 @@ def _pen(rgb):
 
 
 class TuftyDisplay:
-    def __init__(self):
+    def __init__(self, shake=False):
+        self.title = SHAKE_TITLE if shake else TITLE
         badge.mode(HIRES)
         badge.default_clear = _pen(BACKGROUND)
         screen.antialias = image.X4  # smooth edges on vector text and shapes
@@ -178,7 +181,7 @@ class TuftyDisplay:
             for i, die in enumerate(dice)
         ]
         self._rect(0, 0, WIDTH, HEADER_H, self.pens["roll_header"])
-        self._text(TITLE, 10, 5, SIZE_HEADER, self.pens["label"])
+        self._text(self.title, 10, 5, SIZE_HEADER, self.pens["label"])
         total = "Total  {}".format(sum(shown))
         w, _ = self._measure(total, SIZE_HEADER)
         self._text(total, RIGHT_EDGE - w, 5, SIZE_HEADER, self.pens["label"])

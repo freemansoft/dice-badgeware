@@ -6,16 +6,33 @@ end_frame(app, now) (after the actions are applied). Between them they
 own every per-frame step that differs between badges: polling, clearing,
 drawing, pushing the frame and waiting. To support another badge, add
 its display file here and a line to display_for().
+
+shaker_for() gives the Tufty a Shaker (devices/motion.py) when a
+Multi-Sensor Stick is plugged in, so a shake rolls the dice. The Badger
+never gets one: it may be asleep without the user knowing.
 """
 
 
-def display_for(model):
+def shaker_for(model):
+    """A Shaker for this badge if it has a Multi-Sensor Stick, else None."""
+    if model != "tufty":
+        return None
+    try:
+        from devices.motion import open_shaker
+
+        return open_shaker()
+    except Exception:  # noqa: BLE001 - no shaking rather than no app
+        return None
+
+
+def display_for(model, shake=False):
     """A new display for this badge model. Only that badge's module is
-    imported, so the others cost no memory."""
+    imported, so the others cost no memory. shake: a shake rolls (the
+    Tufty's title says so)."""
     if model == "tufty":
         from devices.tufty import TuftyDisplay
 
-        return TuftyDisplay()
+        return TuftyDisplay(shake)
     if model == "badger":
         from devices.badger import BadgerDisplay
 

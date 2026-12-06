@@ -98,3 +98,9 @@ def test_each_screen_names_what_its_buttons_do(screen):
     assert {"Roll Baby Roll", "Left", "Setup", "Right", "Lock", "hold: all", "Roll"} <= roll
     assert {"Setup", "Dice  4", "d6", "Left", "Done", "Right", "More", "Less"} <= setup
     assert not {"Lock", "hold: all", "Roll", "Roll Baby Roll"} & setup
+
+
+def test_title_says_shake_with_the_stick(screen):
+    tufty.TuftyDisplay(shake=True).draw(rolled_app(), ROLLED_AT + tufty.ROLL_ANIM_MS)
+    assert "Shake Shake Shake" in screen.texts
+    assert "Roll Baby Roll" not in screen.texts

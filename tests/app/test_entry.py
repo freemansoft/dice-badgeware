@@ -56,9 +56,11 @@ class Recorder:
 
 class FakeDisplay:
     events: ClassVar[list] = []
+    args: ClassVar[tuple] = ()
 
-    def __init__(self):
+    def __init__(self, *args):
         FakeDisplay.events.append(("init", type(self).__name__))
+        FakeDisplay.args = args
 
     def begin_frame(self):
         FakeDisplay.events.append(("begin",))
