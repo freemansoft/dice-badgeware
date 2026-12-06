@@ -6,6 +6,9 @@ calls InputMapper.actions() once per frame. Pure Python, no Badgeware names.
 Roll screen:      A left, C right, UP lock (hold: unlock all), DOWN roll,
                   B configure.
 Configure screen: A left, C right, UP increase, DOWN decrease, B accept.
+
+A shake (game/shake.py, on a badge with an accelerometer) rolls on the
+Roll screen, like DOWN, and does nothing on the Configure screen.
 """
 
 A = "A"
@@ -65,9 +68,9 @@ class InputMapper:
         self.up_pressed_at = None
         self.long_fired = False
 
-    def actions(self, screen, pressed, held, now):
+    def actions(self, screen, pressed, held, now, shaken=False):
         """Actions for this frame. pressed: buttons that went down this
-        frame; held: buttons down now."""
+        frame; held: buttons down now; shaken: a shake ended this frame."""
         if self.start is None:
             self.start = now
         if now - self.start < STARTUP_IGNORE_MS:
@@ -85,6 +88,8 @@ class InputMapper:
 
         mapping = MAPS[screen]
         result = [mapping[b] for b in ORDER if b in pressed]
+        if shaken and screen == ROLL_SCREEN and ROLL not in result:
+            result.append(ROLL)
 
         if (
             screen == ROLL_SCREEN
