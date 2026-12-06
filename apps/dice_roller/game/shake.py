@@ -13,10 +13,12 @@ One roll per shake: after a shake, the next counts only once the badge
 has been still (within STILL_TOL_G of 1 g) for STILL_MS. The same
 stillness is needed before the first shake.
 
-A drop doesn't roll: a falling badge reads close to 0 g, and after any
-reading under FALL_G swings aren't counted until FALL_BLOCK_MS after
-the last such reading, so the landing and bounces can't fake a shake
-and replace a saved roll.
+A drop doesn't roll: a falling badge reads close to 0 g. Once readings
+have stayed under FALL_G for FALL_MIN_MS, swings aren't counted until
+FALL_BLOCK_MS after the last such reading, so the landing and bounces
+can't fake a shake and replace a saved roll. A shake up and down also
+passes close to 0 g on every stroke, but only for a reading or two, so
+it isn't taken for a fall.
 
 The numbers are starting values, to tune on a real badge.
 """
@@ -28,6 +30,7 @@ WINDOW_MS = 600
 STILL_TOL_G = 0.3
 STILL_MS = 300
 FALL_G = 0.3
+FALL_MIN_MS = 80
 FALL_BLOCK_MS = 1000
 
 
@@ -38,10 +41,15 @@ class ShakeDetector:
         self.still_since = None
         self.armed = False        # still long enough for a shake to count
         self.blocked_until = None
+        self.low_since = None     # when readings went under FALL_G
 
     def feed(self, g, now):
         """Take one reading; True on the reading that completes a shake."""
-        if g < FALL_G:
+        if g >= FALL_G:
+            self.low_since = None
+        elif self.low_since is None:
+            self.low_since = now
+        if self.low_since is not None and now - self.low_since >= FALL_MIN_MS:
             self.blocked_until = now + FALL_BLOCK_MS
             self.swings = []
             self.in_swing = False

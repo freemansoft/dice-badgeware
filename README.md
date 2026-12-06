@@ -41,8 +41,10 @@ badge rolls the unlocked dice, the same as DOWN.
 - One shake, one roll: hold the badge still for about 0.3 seconds before
   shaking again. The badge has to be still that long after the app
   opens, too.
-- A drop doesn't roll: for 1 second after the badge falls, shakes are
-  ignored, so the landing can't replace a roll you kept.
+- A drop doesn't roll: once the badge has been falling for about
+  0.08 seconds, shakes are ignored until 1 second after it stops, so
+  the landing can't replace a roll you kept. Shaking up and down
+  still works.
 - Shaking does nothing on the Setup screen. DOWN still rolls.
 - The stick is looked for when the app opens; plugged in later, it
   works from the next launch. Unplugged while the app runs, shaking

@@ -4,6 +4,8 @@ Readings are the size of the badge's acceleration in g (1.0 at rest),
 one every 10 ms, about as often as the Tufty draws a frame.
 """
 
+import math
+
 from game.shake import ShakeDetector
 
 STEP = 10
@@ -69,3 +71,10 @@ def test_a_drop_and_its_bounces_do_not_shake():
 
 def test_shaking_works_again_after_a_drop():
     assert shakes(*drop(), still(1000, 2000), swing(2100), swing(2250), swing(2400)) == [2400]
+
+
+def test_an_up_and_down_shake_rolls():
+    # Shaken along gravity the size is |1 + a|, which passes close to 0 g
+    # for a few readings on every stroke; that is not a drop.
+    shake = [(t, abs(1 + 2 * math.sin(2 * math.pi * 4 * (t - 400) / 1000))) for t in range(400, 1200, STEP)]
+    assert len(shakes(still(0, 400), shake)) >= 1

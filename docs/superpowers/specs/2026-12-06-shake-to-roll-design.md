@@ -47,10 +47,12 @@ The user picked A.
   badge down, knocking it) gives one swing, so it doesn't count.
 - **One roll per shake.** After a shake rolls, the next shake counts
   only after about 0.3 s of stillness (readings close to 1 g).
-- **A drop doesn't roll.** A falling badge reads close to 0 g. After a
-  reading under about 0.3 g, shakes are ignored until 1 s after the
-  last such reading, so the landing and bounces can't fake a shake and
-  replace a saved roll.
+- **A drop doesn't roll.** A falling badge reads close to 0 g. Once
+  readings stay under about 0.3 g for 80 ms, shakes are ignored until
+  1 s after the last such reading, so the landing and bounces can't
+  fake a shake and replace a saved roll. (Changed after review: at
+  first a single low reading counted, but a shake up and down passes
+  close to 0 g on every stroke, so it could never roll.)
 - **What it does.** A shake on the Roll screen is the same as DOWN:
   the unlocked dice roll, animate for half a second and the roll is
   saved. Locked dice stay. DOWN still rolls. On Setup a shake does
