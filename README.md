@@ -30,6 +30,30 @@ die is dark red; locked dice turn grey and are labelled `LOCK`. On the
 Badger's black-and-white screen dice are white, and a locked die turns
 grey.
 
+### Shake to roll (Tufty)
+
+Plug Pimoroni's Multi-Sensor Stick into the I2C (Qw/ST) port on the back
+of a Tufty and the title bar reads **Shake Shake Shake**: shaking the
+badge rolls the unlocked dice, the same as DOWN.
+
+- A shake is three hard swings (about 2 g or more) within 0.6 seconds,
+  so setting the badge down or knocking it doesn't roll.
+- One shake, one roll: hold the badge still for about 0.3 seconds before
+  shaking again. The badge has to be still that long after the app
+  opens, too.
+- A drop doesn't roll: for 1 second after the badge falls, shakes are
+  ignored, so the landing can't replace a roll you kept.
+- Shaking does nothing on the Setup screen. DOWN still rolls.
+- The stick is looked for when the app opens; plugged in later, it
+  works from the next launch. Unplugged while the app runs, shaking
+  stops and the buttons carry on.
+- Only the stick's accelerometer is used, and its gyro is turned off.
+  The battery cost hasn't been measured yet.
+
+The Badger ignores the stick: it may be asleep without you knowing, so
+a shake would often do nothing. The numbers above are starting values
+in `apps/dice_roller/game/shake.py`.
+
 ### Configure screen
 
 The title bar reads **Setup**, with the dice count on the right.
@@ -216,14 +240,16 @@ apps/dice_roller/        the app (copied to the badge)
     dice.py              Die and DiceSet, faces and dice-count limits
     app.py               the two screens, the highlight and the dice; says when to save
     controls.py          buttons -> actions, long press, button labels
+    shake.py             when accelerometer readings are a shake
     layout.py            where dice go on any screen size
   saving/                the saved record
     record.py            what is saved: defaults, repair, snapshot (plain Python)
     store.py             reading and writing it with Badgeware's State
   devices/               everything badge-specific
-    __init__.py          display_for(badge.model)
+    __init__.py          display_for(badge.model), shaker_for(badge.model)
     buttons.py           badge buttons -> game names
     tufty.py             Tufty 2350 display (colour, roll animation)
+    motion.py            the Multi-Sensor Stick's accelerometer (Tufty)
     badger.py            Badger 2350 display (e-ink, four greys, sleep)
     unsupported.py       message for a badge with no display yet
   icon.png               24x24 menu icon (tools/make_icon.py)

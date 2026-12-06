@@ -97,6 +97,11 @@ only file that touches `State`.
   0xC0, lands on white). `devices/badger.py` uses black, dark (96),
   light (160) and white; the simulator reduces frames to 0, 85, 170 and
   255, which `tests/sim/test_sim_badger.py` reads as bands.
+- **Shake to roll (Tufty only).** `devices.shaker_for(badge.model)`
+  opens the Multi-Sensor Stick's LSM6DS3 on `machine.I2C()` (shared
+  with the clock chip) at launch, for the Tufty only: the Badger may be
+  asleep. `game/shake.py` decides what a shake is, and
+  `InputMapper.actions(..., shaken)` makes it a roll on the Roll screen.
 - **Saving.** `DiceApp.take_save_point()` is true after every roll,
   lock, unlock and accept; `__init__.py` saves then, before
   `end_frame()` can refresh or sleep.
