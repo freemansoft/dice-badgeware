@@ -77,3 +77,17 @@ def test_shaken_feeds_the_detector():
 def test_shaker_only_on_the_tufty():
     assert shaker_for("badger") is None
     assert shaker_for("tufty") is None  # no machine module on a desktop
+
+
+def test_a_shake_tumbles_until_a_read_error():
+    still = [(0, 0, 4096)] * 40
+    swing = [(0, 0, 4096 * 3), (0, 0, 4096)]
+    i2c = FakeI2C(readings=still + swing * 3)
+    shaker = motion.open_shaker(i2c)
+    for t in range(0, 460, 10):
+        shaker.shaken(t)
+    assert shaker.shook_at == 440
+    assert shaker.tumbling(450)
+    i2c.fail = True
+    shaker.shaken(460)
+    assert not shaker.tumbling(470)

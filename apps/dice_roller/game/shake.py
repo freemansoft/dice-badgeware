@@ -20,6 +20,11 @@ can't fake a shake and replace a saved roll. A shake up and down also
 passes close to 0 g on every stroke, but only for a reading or two, so
 it isn't taken for a fall.
 
+After a shake the dice keep tumbling (tumbling()) until the badge has
+been still for STILL_MS, the same stillness that lets the next shake
+count, or for TUMBLE_MAX_MS at most, so a badge worn while walking
+doesn't flicker on.
+
 The numbers are starting values, to tune on a real badge.
 """
 
@@ -32,6 +37,7 @@ STILL_MS = 300
 FALL_G = 0.3
 FALL_MIN_MS = 80
 FALL_BLOCK_MS = 1000
+TUMBLE_MAX_MS = 3000
 
 
 class ShakeDetector:
@@ -42,6 +48,11 @@ class ShakeDetector:
         self.armed = False        # still long enough for a shake to count
         self.blocked_until = None
         self.low_since = None     # when readings went under FALL_G
+        self.shook_at = None      # when the last shake was recognised
+
+    def tumbling(self, now):
+        """True from a shake until the badge is still, or TUMBLE_MAX_MS."""
+        return self.shook_at is not None and not self.armed and now - self.shook_at < TUMBLE_MAX_MS
 
     def feed(self, g, now):
         """Take one reading; True on the reading that completes a shake."""
@@ -77,5 +88,6 @@ class ShakeDetector:
         if self.armed and not blocked and len(self.swings) >= SWINGS:
             self.armed = False
             self.swings = []
+            self.shook_at = now
             return True
         return False

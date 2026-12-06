@@ -38,6 +38,10 @@ badge rolls the unlocked dice, the same as DOWN.
 
 - A shake is three hard swings (about 2 g or more) within 0.6 seconds,
   so setting the badge down or knocking it doesn't roll.
+- You can see a shake roll while the badge is moving: the four case
+  lights flash for 0.3 seconds, and the dice keep tumbling until you
+  hold the badge still (3 seconds at most), then land. The result was
+  decided at the shake.
 - One shake, one roll: hold the badge still for about 0.3 seconds before
   shaking again. The badge has to be still that long after the app
   opens, too.
@@ -48,7 +52,8 @@ badge rolls the unlocked dice, the same as DOWN.
 - Shaking does nothing on the Setup screen. DOWN still rolls.
 - The stick is looked for when the app opens; plugged in later, it
   works from the next launch. Unplugged while the app runs, shaking
-  stops and the buttons carry on.
+  stops, the title goes back to **Roll Baby Roll** and the buttons
+  carry on.
 - Only the stick's accelerometer is used, and its gyro is turned off.
   The battery cost hasn't been measured yet.
 

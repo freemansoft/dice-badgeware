@@ -212,8 +212,9 @@ def test_a_shake_rolls_and_saves_on_the_tufty(entry):
 
 @pytest.mark.parametrize("stick", [True, False])
 def test_the_tufty_display_is_told_about_the_stick(entry, stick):
-    entry("tufty", stick=stick)
-    assert FakeDisplay.args == (stick,)
+    module, _, _, _ = entry("tufty", stick=stick)
+    assert FakeDisplay.args == (module.shaker,)
+    assert (module.shaker is not None) == stick
 
 
 def test_the_badger_never_shakes(entry):

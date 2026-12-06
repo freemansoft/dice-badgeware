@@ -5,6 +5,11 @@ never changes it. The Tufty's run() polls, clears and pushes every frame,
 so this redraws every frame and animates rolls: for ROLL_ANIM_MS after a
 roll, the unlocked dice that rolled flicker through random values.
 
+With a Multi-Sensor Stick (devices/motion.py) the title says so, a
+shake's roll keeps tumbling until the badge is held still, and the four
+case lights flash for FLASH_MS, so a shake roll shows while the badge
+is still moving.
+
 Screen layout (the Tufty's A, B, C buttons sit below the screen and UP,
 DOWN on its right edge, so their labels go beside them):
 
@@ -42,6 +47,7 @@ LABEL_Y = {UP: 85, DOWN: 182}       # level with the buttons on the right edge
 COLUMN_X = (COLUMN_LEFT + WIDTH) // 2
 RADIUS = 12
 ROLL_ANIM_MS = 500
+FLASH_MS = 300  # case lights after a shake roll
 
 MONA = "/system/assets/fonts/MonaSans-Medium.af"
 TITLE = "Roll Baby Roll"
@@ -74,8 +80,9 @@ def _pen(rgb):
 
 
 class TuftyDisplay:
-    def __init__(self, shake=False):
-        self.title = SHAKE_TITLE if shake else TITLE
+    def __init__(self, shaker=None):
+        self.shaker = shaker
+        self.lit = False  # the case lights start off
         badge.mode(HIRES)
         badge.default_clear = _pen(BACKGROUND)
         screen.antialias = image.X4  # smooth edges on vector text and shapes
@@ -108,11 +115,28 @@ class TuftyDisplay:
         self.draw(app, now)
 
     def draw(self, app, now):
+        self._case_lights(app, now)
         if app.screen == ROLL_SCREEN:
             self._draw_roll(app, now)
         else:
             self._draw_config(app)
         self._draw_labels(app.screen)
+
+    # -- the Multi-Sensor Stick ------------------------------------------------
+
+    def _shake_rolled(self, app):
+        """The last roll came from a shake (not DOWN, nor a shake on Setup)."""
+        return (
+            self.shaker is not None
+            and app.rolled_at is not None
+            and app.rolled_at == self.shaker.shook_at
+        )
+
+    def _case_lights(self, app, now):
+        lit = self._shake_rolled(app) and now - app.rolled_at < FLASH_MS
+        if lit != self.lit:
+            badge.caselights(1 if lit else 0)
+            self.lit = lit
 
     # -- text -----------------------------------------------------------------
 
@@ -175,13 +199,17 @@ class TuftyDisplay:
         # What each die shows: while a roll animates, the dice that rolled
         # flicker, and the total adds up what is shown so it can't give the
         # result away before the dice land.
-        animating = app.rolled_at is not None and now - app.rolled_at < ROLL_ANIM_MS
+        animating = app.rolled_at is not None and (
+            now - app.rolled_at < ROLL_ANIM_MS
+            or (self._shake_rolled(app) and self.shaker.tumbling(now))
+        )
         shown = [
             random.randint(1, die.faces) if animating and i in app.rolled and not die.locked else die.value
             for i, die in enumerate(dice)
         ]
         self._rect(0, 0, WIDTH, HEADER_H, self.pens["roll_header"])
-        self._text(self.title, 10, 5, SIZE_HEADER, self.pens["label"])
+        title = SHAKE_TITLE if self.shaker is not None and not self.shaker.failed else TITLE
+        self._text(title, 10, 5, SIZE_HEADER, self.pens["label"])
         total = "Total  {}".format(sum(shown))
         w, _ = self._measure(total, SIZE_HEADER)
         self._text(total, RIGHT_EDGE - w, 5, SIZE_HEADER, self.pens["label"])

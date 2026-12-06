@@ -25,14 +25,14 @@ def shaker_for(model):
         return None
 
 
-def display_for(model, shake=False):
+def display_for(model, shaker=None):
     """A new display for this badge model. Only that badge's module is
-    imported, so the others cost no memory. shake: a shake rolls (the
-    Tufty's title says so)."""
+    imported, so the others cost no memory. shaker: from shaker_for(),
+    for the Tufty's title, tumble and case lights."""
     if model == "tufty":
         from devices.tufty import TuftyDisplay
 
-        return TuftyDisplay(shake)
+        return TuftyDisplay(shaker)
     if model == "badger":
         from devices.badger import BadgerDisplay
 

@@ -78,3 +78,33 @@ def test_an_up_and_down_shake_rolls():
     # for a few readings on every stroke; that is not a drop.
     shake = [(t, abs(1 + 2 * math.sin(2 * math.pi * 4 * (t - 400) / 1000))) for t in range(400, 1200, STEP)]
     assert len(shakes(still(0, 400), shake)) >= 1
+
+
+def shaken_at_800():
+    detector = ShakeDetector()
+    assert shakes(still(0, 400), swing(500), swing(650), swing(800), detector=detector) == [800]
+    return detector
+
+
+def restless(t0, t1):
+    return [(t, 1.4) for t in range(t0, t1, STEP)]
+
+
+def test_no_tumbling_before_a_shake():
+    assert not ShakeDetector().tumbling(0)
+
+
+def test_tumbling_lasts_until_the_badge_is_still():
+    detector = shaken_at_800()
+    assert detector.shook_at == 800
+    shakes(restless(820, 1200), detector=detector)
+    assert detector.tumbling(1190)
+    shakes(still(1200, 1600), detector=detector)  # still for 300 ms by 1500
+    assert not detector.tumbling(1590)
+
+
+def test_tumbling_stops_after_three_seconds():
+    detector = shaken_at_800()
+    shakes(restless(820, 3900), detector=detector)
+    assert detector.tumbling(3799)
+    assert not detector.tumbling(3800)

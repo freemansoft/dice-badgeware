@@ -37,6 +37,15 @@ class Shaker:
         x, y, z = struct.unpack("<hhh", self.i2c.readfrom_mem(ADDRESS, OUTX_L_XL, 6))
         return math.sqrt(x * x + y * y + z * z) / COUNTS_PER_G
 
+    @property
+    def shook_at(self):
+        """When the last shake was recognised (badge.ticks), or None."""
+        return self.detector.shook_at
+
+    def tumbling(self, now):
+        """True while the dice should keep tumbling after a shake."""
+        return not self.failed and self.detector.tumbling(now)
+
     def shaken(self, now):
         """Read once; True on the reading that completes a shake. After a
         read error (the stick was unplugged) it stops reading for good."""

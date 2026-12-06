@@ -31,7 +31,7 @@ record = store.load()
 app = DiceApp(record, random.randint)
 inputs = InputMapper()
 shaker = shaker_for(badge.model)  # None without a stick, and on the Badger
-view = display_for(badge.model, shaker is not None)
+view = display_for(badge.model, shaker)
 
 
 def update():
