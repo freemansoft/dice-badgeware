@@ -131,13 +131,14 @@ def test_a_down_roll_does_not_keep_tumbling(screen):
     assert [t for t in screen.texts if t.isdigit()] == ["3", "3", "3", "3"]
 
 
-def test_case_lights_flash_for_a_shake_roll(screen):
+def test_case_lights_stay_on_until_a_shake_roll_lands(screen):
     display = tufty.TuftyDisplay(shaker(tumbling=True))
     app = rolled_app()
-    display.draw(app, ROLLED_AT + 10)
-    display.draw(app, ROLLED_AT + 100)
+    for t in (10, 100, 2000):  # still tumbling
+        display.draw(app, ROLLED_AT + t)
     assert screen.lights == [(1,)]  # on once, not rewritten every frame
-    display.draw(app, ROLLED_AT + tufty.FLASH_MS)
+    display.shaker.tumbling = lambda _now: False  # held still: the dice land
+    display.draw(app, ROLLED_AT + 2010)
     assert screen.lights == [(1,), (0,)]
 
 

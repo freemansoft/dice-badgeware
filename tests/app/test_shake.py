@@ -5,8 +5,9 @@ one every 10 ms, about as often as the Tufty draws a frame.
 """
 
 import math
+import types
 
-from game.shake import ShakeDetector
+from game.shake import ShakeDetector, rolled_by_shake
 
 STEP = 10
 
@@ -108,3 +109,11 @@ def test_tumbling_stops_after_three_seconds():
     shakes(restless(820, 3900), detector=detector)
     assert detector.tumbling(3799)
     assert not detector.tumbling(3800)
+
+
+def test_rolled_by_shake_only_when_the_last_roll_was_the_shake():
+    shaker = types.SimpleNamespace(shook_at=800)
+    assert rolled_by_shake(types.SimpleNamespace(rolled_at=800), shaker)
+    assert not rolled_by_shake(types.SimpleNamespace(rolled_at=900), shaker)  # DOWN since
+    assert not rolled_by_shake(types.SimpleNamespace(rolled_at=None), shaker)
+    assert not rolled_by_shake(types.SimpleNamespace(rolled_at=800), None)

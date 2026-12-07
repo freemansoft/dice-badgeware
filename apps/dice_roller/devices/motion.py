@@ -7,7 +7,7 @@ and a gyro; only the accelerometer is used, so the gyro is turned off
 
 open_shaker() returns a Shaker when it finds the chip, or None: no stick,
 another chip at the address, or no I2C at all (a desktop, the
-simulator). Used on the Tufty only (devices.shaker_for).
+simulator). Used on the Tufty and the Badger (devices.shaker_for).
 """
 
 import math

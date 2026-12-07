@@ -36,6 +36,7 @@ class Env:
         self.calls = []
         self.pressed = []
         self.held = []
+        self.usb = True
         self.screen = FakeScreen()
 
 
@@ -48,6 +49,9 @@ def env(monkeypatch):
         poll=lambda: e.calls.append("poll"),
         pressed=lambda: e.pressed,
         held=lambda: e.held,
+        caselights=lambda value: e.calls.append(("lights", value)),
+        usb_connected=lambda: e.usb,
+        sleep=lambda: e.calls.append("sleep"),
     )
     fakes = {
         "badge": badge,
@@ -130,3 +134,73 @@ def test_each_screen_names_what_its_buttons_do(env):
     assert {"Roll Baby Roll", "Left", "Setup", "Right", "Lock", "hold: all", "Roll", "d6"} <= roll
     assert {"Setup", "Dice  4", "d6", "Left", "Done", "Right", "More", "Less"} <= setup
     assert not {"Lock", "hold: all", "Roll", "Roll Baby Roll"} & setup
+
+
+def shaker(shook_at=None, failed=False):
+    """A stand-in for devices/motion.Shaker."""
+    return types.SimpleNamespace(shook_at=shook_at, failed=failed)
+
+
+def test_title_says_shake_with_the_stick(env):
+    badger.BadgerDisplay(shaker()).end_frame(app(), 0)
+    assert "Shake Shake Shake" in env.screen.texts
+    assert "Roll Baby Roll" not in env.screen.texts
+
+
+def test_case_lights_stay_on_through_the_refresh_after_a_shake(env):
+    a = app()
+    d = badger.BadgerDisplay(shaker(shook_at=100))
+    d.end_frame(a, 0)
+    env.calls.clear()
+    a.apply(ROLL, 100)  # the shake's roll
+    d.end_frame(a, 100)
+    assert env.calls[:3] == [("lights", 1), "update", ("lights", 0)]
+
+
+def test_down_roll_does_not_light_the_case(env):
+    a = app()
+    d = badger.BadgerDisplay(shaker(shook_at=50))
+    d.end_frame(a, 0)
+    a.apply(ROLL, 100)
+    d.end_frame(a, 100)
+    assert not [c for c in env.calls if c[0] == "lights"]
+
+
+def test_with_a_stick_it_polls_instead_of_waiting(env):
+    # the firmware's wait only watches buttons, so the sensor would go unread
+    d = badger.BadgerDisplay(shaker())
+    a = app()
+    d.end_frame(a, 0)
+    env.calls.clear()
+    d.end_frame(a, 100)
+    assert env.calls == ["poll"]
+
+
+def test_with_a_stick_it_sleeps_after_30_seconds_on_battery(env):
+    env.usb = False
+    d = badger.BadgerDisplay(shaker())
+    a = app()
+    d.end_frame(a, 0)
+    d.end_frame(a, badger.SLEEP_AFTER_MS - 1)
+    assert "sleep" not in env.calls
+    d.end_frame(a, badger.SLEEP_AFTER_MS)
+    assert "sleep" in env.calls
+
+
+def test_with_a_stick_a_roll_restarts_the_sleep_timer(env):
+    env.usb = False
+    d = badger.BadgerDisplay(shaker())
+    a = app()
+    d.end_frame(a, 0)
+    a.apply(ROLL, 20_000)
+    d.end_frame(a, 20_000)
+    d.end_frame(a, 40_000)
+    assert "sleep" not in env.calls
+
+
+def test_with_a_stick_on_usb_it_never_sleeps(env):
+    d = badger.BadgerDisplay(shaker())
+    a = app()
+    d.end_frame(a, 0)
+    d.end_frame(a, 10 * badger.SLEEP_AFTER_MS)
+    assert "sleep" not in env.calls

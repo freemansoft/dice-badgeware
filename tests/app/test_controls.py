@@ -1,3 +1,5 @@
+import types
+
 from game import controls
 
 R, K = controls.ROLL_SCREEN, controls.CONFIG_SCREEN
@@ -93,3 +95,14 @@ def test_shake_at_launch_is_ignored():
 
 def test_shake_with_down_rolls_once():
     assert started().actions(R, {"DOWN"}, {"DOWN"}, 1000, shaken=True) == [controls.ROLL]
+
+
+def stick(failed=False):
+    return types.SimpleNamespace(failed=failed)
+
+
+def test_titles_follow_the_stick():
+    assert controls.title(R, None) == "Roll Baby Roll"
+    assert controls.title(R, stick()) == "Shake Shake Shake"
+    assert controls.title(R, stick(failed=True)) == "Roll Baby Roll"  # stopped answering
+    assert controls.title(K, stick()) == "Setup"

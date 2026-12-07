@@ -217,8 +217,13 @@ def test_the_tufty_display_is_told_about_the_stick(entry, stick):
     assert (module.shaker is not None) == stick
 
 
-def test_the_badger_never_shakes(entry):
+def test_the_badger_shakes_too(entry):
     module, _, _, _ = entry("badger", stick=True)
+    assert module.shaker is not None
+    assert FakeDisplay.args == (module.shaker,)
+
+
+def test_an_unsupported_badge_never_looks_for_the_stick(entry):
+    module, _, _, _ = entry("blinky", stick=True)
     assert module.shaker is None
     assert FakeShaker.opened == 0
-    assert FakeDisplay.args == ()

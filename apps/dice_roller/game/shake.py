@@ -91,3 +91,10 @@ class ShakeDetector:
             self.shook_at = now
             return True
         return False
+
+
+def rolled_by_shake(app, shaker):
+    """The last roll came from a shake, not DOWN (nor a shake while Setup
+    was open). A shake's roll is applied in the frame it is recognised,
+    so the times match exactly."""
+    return shaker is not None and app.rolled_at is not None and app.rolled_at == shaker.shook_at

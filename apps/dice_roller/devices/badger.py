@@ -12,6 +12,14 @@ update(), so this display pushes frames, polls and waits itself:
   which on battery powers the badge off after SLEEP_AFTER_MS; the next
   press restarts the app, which shows the saved roll again.
 
+With a Multi-Sensor Stick (devices/motion.py) the title says so, and the
+firmware's wait can't be used: it only watches the buttons, so a shake
+would go unread. Instead each frame polls and returns, so the sensor is
+read every frame, and on battery the badge sleeps (badge.sleep(), as the
+firmware's wait does) after SLEEP_AFTER_MS without a refresh or a held
+button. A sleeping Badger needs a press to wake. The case lights are on
+through the refresh that shows a shake's roll.
+
 Screen layout (A, B, C sit below the screen, UP and DOWN on its right
 edge, so their labels go beside them):
 
@@ -32,8 +40,10 @@ on white). The simulator tests (tests/sim/test_sim_badger.py) check the
 shades and positions pinned here.
 """
 
-from game.controls import A, B, C, DOWN, HOLD_LABELS, LABELS, ROLL_SCREEN, UP
+from devices.lights import CaseLights
+from game.controls import A, B, C, CONFIG_SCREEN, DOWN, HOLD_LABELS, LABELS, ROLL_SCREEN, UP, title
 from game.layout import grid_slots
+from game.shake import rolled_by_shake
 
 WIDTH = 264
 HEIGHT = 176
@@ -59,8 +69,6 @@ RADIUS = 6
 SLEEP_AFTER_MS = 30_000
 
 MONA = "/system/assets/fonts/MonaSans-Medium.af"
-TITLE = "Roll Baby Roll"
-SETUP_TITLE = "Setup"
 SIZE_HEADER = 14
 SIZE_LABEL = 19
 SIZE_HOLD = 11
@@ -79,7 +87,10 @@ def _pen(rgb):
 
 
 class BadgerDisplay:
-    def __init__(self):
+    def __init__(self, shaker=None):
+        self.shaker = shaker
+        self.lights = CaseLights()
+        self.idle_since = 0  # the last refresh or held button, for sleep with a stick
         # no badge.mode(HIRES): the Badger has one resolution, and mode()
         # would also reset its refresh flags
         self.pens = {"black": _pen(BLACK), "dark": _pen(DARK), "light": _pen(LIGHT), "white": _pen(WHITE)}
@@ -99,21 +110,31 @@ class BadgerDisplay:
         """Before buttons are read. Nothing to do: end_frame() leaves a fresh
         poll behind (from the refresh, the wait, or an explicit poll)."""
 
-    def end_frame(self, app, _now):
-        """Refresh if anything changed, then wait for the next press. No
-        animation, so the time isn't needed."""
+    def end_frame(self, app, now):
+        """Refresh if anything changed, then wait for the next press (or,
+        with a stick, poll and return so the sensor is read next frame)."""
         fresh = False
         if self.drawn is None or app.changes != self.drawn:
             self.draw(app)
+            # a shake's roll, being shown now: the lights stay on through the refresh
+            self.lights.set(rolled_by_shake(app, self.shaker) and app.rolled_at == now)
             badge.update()  # pushes the frame, clears the buffer, polls
+            self.lights.set(False)
             self.drawn = app.changes
+            self.idle_since = now
             fresh = True
         if fresh and (badge.pressed() or badge.held()):
             return  # the poll inside update() saw a button: handle it next frame
         if badge.held():
+            self.idle_since = now
             badge.poll()  # keep polling so a long press is measured
             return
-        wait_for_button_or_alarm(timeout=SLEEP_AFTER_MS)
+        if self.shaker is None:
+            wait_for_button_or_alarm(timeout=SLEEP_AFTER_MS)
+            return
+        if now - self.idle_since >= SLEEP_AFTER_MS and not badge.usb_connected():
+            badge.sleep()
+        badge.poll()
 
     def draw(self, app):
         self._rect(0, 0, WIDTH, HEIGHT, self.pens["white"])
@@ -199,7 +220,7 @@ class BadgerDisplay:
 
     def _draw_roll(self, app):
         dice = app.dice.dice
-        self._header(TITLE, "Total  {}".format(app.dice.total()), "black")
+        self._header(title(ROLL_SCREEN, self.shaker), "Total  {}".format(app.dice.total()), "black")
         black = self.pens["black"]
         for i, (cx, cy, half) in enumerate(self.layouts[len(dice)]):
             die = dice[i]
@@ -208,7 +229,7 @@ class BadgerDisplay:
             self._centred("d{}".format(die.faces), cx, cy + half - 10, SIZE_TYPE, black)
 
     def _draw_config(self, app):
-        self._header(SETUP_TITLE, "Dice  {}".format(app.count), "dark", pill=app.cursor == 0)
+        self._header(title(CONFIG_SCREEN, self.shaker), "Dice  {}".format(app.count), "dark", pill=app.cursor == 0)
         for i, (cx, cy, half) in enumerate(self.layouts[app.count]):
             self._die(cx, cy, half, app.cursor == i + 1, False)
             self._centred("d{}".format(app.faces[i]), cx, cy, SIZE_FACES, self.pens["black"])

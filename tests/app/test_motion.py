@@ -74,9 +74,10 @@ def test_shaken_feeds_the_detector():
     assert got.count(True) == 1 and got[-2] is True
 
 
-def test_shaker_only_on_the_tufty():
-    assert shaker_for("badger") is None
+def test_shaker_only_on_badges_with_a_display():
+    assert shaker_for("blinky") is None
     assert shaker_for("tufty") is None  # no machine module on a desktop
+    assert shaker_for("badger") is None
 
 
 def test_a_shake_tumbles_until_a_read_error():

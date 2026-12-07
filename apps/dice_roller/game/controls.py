@@ -54,6 +54,19 @@ LABELS = {
     ROLL_SCREEN: {A: "Left", B: "Setup", C: "Right", UP: "Lock", DOWN: "Roll"},
     CONFIG_SCREEN: {A: "Left", B: "Done", C: "Right", UP: "More", DOWN: "Less"},
 }
+# Each screen's title. With a Multi-Sensor Stick that answers, the Roll
+# screen's title says a shake rolls.
+TITLES = {ROLL_SCREEN: "Roll Baby Roll", CONFIG_SCREEN: "Setup"}
+SHAKE_TITLE = "Shake Shake Shake"
+
+
+def title(screen, shaker):
+    """The title for this screen; shaker is devices.shaker_for()'s."""
+    if screen == ROLL_SCREEN and shaker is not None and not shaker.failed:
+        return SHAKE_TITLE
+    return TITLES[screen]
+
+
 # A second, smaller line for buttons that also do something when held.
 HOLD_LABELS = {
     ROLL_SCREEN: {UP: "hold: all"},

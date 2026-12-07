@@ -5,10 +5,10 @@ never changes it. The Tufty's run() polls, clears and pushes every frame,
 so this redraws every frame and animates rolls: for ROLL_ANIM_MS after a
 roll, the unlocked dice that rolled flicker through random values.
 
-With a Multi-Sensor Stick (devices/motion.py) the title says so, a
-shake's roll keeps tumbling until the badge is held still, and the four
-case lights flash for FLASH_MS, so a shake roll shows while the badge
-is still moving.
+With a Multi-Sensor Stick (devices/motion.py) the title says so, and a
+shake's roll keeps tumbling until the badge is held still, with the
+case lights on until the dice land, so a shake roll shows while the
+badge is still moving.
 
 Screen layout (the Tufty's A, B, C buttons sit below the screen and UP,
 DOWN on its right edge, so their labels go beside them):
@@ -33,8 +33,10 @@ set), falling back to a pixel font if it can't be loaded. The simulator tests
 
 import random
 
-from game.controls import A, B, C, DOWN, HOLD_LABELS, LABELS, ROLL_SCREEN, UP
+from devices.lights import CaseLights
+from game.controls import A, B, C, CONFIG_SCREEN, DOWN, HOLD_LABELS, LABELS, ROLL_SCREEN, UP, title
 from game.layout import grid_slots
+from game.shake import rolled_by_shake
 
 WIDTH = 320
 HEIGHT = 240
@@ -47,12 +49,8 @@ LABEL_Y = {UP: 85, DOWN: 182}       # level with the buttons on the right edge
 COLUMN_X = (COLUMN_LEFT + WIDTH) // 2
 RADIUS = 12
 ROLL_ANIM_MS = 500
-FLASH_MS = 300  # case lights after a shake roll
 
 MONA = "/system/assets/fonts/MonaSans-Medium.af"
-TITLE = "Roll Baby Roll"
-SHAKE_TITLE = "Shake Shake Shake"  # with a Multi-Sensor Stick (devices/motion.py)
-SETUP_TITLE = "Setup"
 RIGHT_EDGE = WIDTH - 10  # right-aligned title-bar items end here
 SIZE_HEADER = 20
 SIZE_LABEL = 17
@@ -82,7 +80,7 @@ def _pen(rgb):
 class TuftyDisplay:
     def __init__(self, shaker=None):
         self.shaker = shaker
-        self.lit = False  # the case lights start off
+        self.lights = CaseLights()
         badge.mode(HIRES)
         badge.default_clear = _pen(BACKGROUND)
         screen.antialias = image.X4  # smooth edges on vector text and shapes
@@ -115,28 +113,11 @@ class TuftyDisplay:
         self.draw(app, now)
 
     def draw(self, app, now):
-        self._case_lights(app, now)
         if app.screen == ROLL_SCREEN:
             self._draw_roll(app, now)
         else:
             self._draw_config(app)
         self._draw_labels(app.screen)
-
-    # -- the Multi-Sensor Stick ------------------------------------------------
-
-    def _shake_rolled(self, app):
-        """The last roll came from a shake (not DOWN, nor a shake on Setup)."""
-        return (
-            self.shaker is not None
-            and app.rolled_at is not None
-            and app.rolled_at == self.shaker.shook_at
-        )
-
-    def _case_lights(self, app, now):
-        lit = self._shake_rolled(app) and now - app.rolled_at < FLASH_MS
-        if lit != self.lit:
-            badge.caselights(1 if lit else 0)
-            self.lit = lit
 
     # -- text -----------------------------------------------------------------
 
@@ -199,17 +180,17 @@ class TuftyDisplay:
         # What each die shows: while a roll animates, the dice that rolled
         # flicker, and the total adds up what is shown so it can't give the
         # result away before the dice land.
+        shaken = rolled_by_shake(app, self.shaker)
         animating = app.rolled_at is not None and (
-            now - app.rolled_at < ROLL_ANIM_MS
-            or (self._shake_rolled(app) and self.shaker.tumbling(now))
+            now - app.rolled_at < ROLL_ANIM_MS or (shaken and self.shaker.tumbling(now))
         )
+        self.lights.set(shaken and animating)  # on until a shake's dice land
         shown = [
             random.randint(1, die.faces) if animating and i in app.rolled and not die.locked else die.value
             for i, die in enumerate(dice)
         ]
         self._rect(0, 0, WIDTH, HEADER_H, self.pens["roll_header"])
-        title = SHAKE_TITLE if self.shaker is not None and not self.shaker.failed else TITLE
-        self._text(title, 10, 5, SIZE_HEADER, self.pens["label"])
+        self._text(title(ROLL_SCREEN, self.shaker), 10, 5, SIZE_HEADER, self.pens["label"])
         total = "Total  {}".format(sum(shown))
         w, _ = self._measure(total, SIZE_HEADER)
         self._text(total, RIGHT_EDGE - w, 5, SIZE_HEADER, self.pens["label"])
@@ -223,7 +204,7 @@ class TuftyDisplay:
 
     def _draw_config(self, app):
         self._rect(0, 0, WIDTH, HEADER_H, self.pens["config_header"])
-        self._text(SETUP_TITLE, 10, 5, SIZE_HEADER, self.pens["label"])
+        self._text(title(CONFIG_SCREEN, self.shaker), 10, 5, SIZE_HEADER, self.pens["label"])
         field = "Dice  {}".format(app.count)
         w, _ = self._measure(field, SIZE_HEADER)
         x = RIGHT_EDGE - w

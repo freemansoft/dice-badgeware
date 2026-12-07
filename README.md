@@ -30,18 +30,19 @@ die is dark red; locked dice turn grey and are labelled `LOCK`. On the
 Badger's black-and-white screen dice are white, and a locked die turns
 grey.
 
-### Shake to roll (Tufty)
+### Shake to roll
 
 Plug Pimoroni's Multi-Sensor Stick into the I2C (Qw/ST) port on the back
-of a Tufty and the title bar reads **Shake Shake Shake**: shaking the
-badge rolls the unlocked dice, the same as DOWN.
+of a Tufty or Badger and the title bar reads **Shake Shake Shake**:
+shaking the badge rolls the unlocked dice, the same as DOWN.
 
 - A shake is three hard swings (about 2 g or more) within 0.6 seconds,
   so setting the badge down or knocking it doesn't roll.
 - You can see a shake roll while the badge is moving: the four case
-  lights flash for 0.3 seconds, and the dice keep tumbling until you
-  hold the badge still (3 seconds at most), then land. The result was
-  decided at the shake.
+  lights come on and stay on until the dice are shown. On the Tufty
+  the dice keep tumbling until you hold the badge still (3 seconds at
+  most), then land; on the Badger the lights stay on through the
+  e-ink refresh. The result was decided at the shake.
 - One shake, one roll: hold the badge still for about 0.3 seconds before
   shaking again. The badge has to be still that long after the app
   opens, too.
@@ -57,8 +58,9 @@ badge rolls the unlocked dice, the same as DOWN.
 - Only the stick's accelerometer is used, and its gyro is turned off.
   The battery cost hasn't been measured yet.
 
-The Badger ignores the stick: it may be asleep without you knowing, so
-a shake would often do nothing. The numbers above are starting values
+On battery the Badger still sleeps after 30 seconds without a press or
+a shake, and a sleeping Badger ignores shakes: press a button to wake
+it first. On USB it never sleeps. The numbers above are starting values
 in `apps/dice_roller/game/shake.py`.
 
 ### Configure screen
@@ -185,7 +187,8 @@ number.
   own Badger apps): press, wait for the screen, press again.
 - To unlock all dice, hold UP until the screen has changed twice (the
   first refresh shows the single lock).
-- On battery the badge sleeps after 30 seconds without a press. Any
+- On battery the badge sleeps after 30 seconds without a press (or,
+  with the Multi-Sensor Stick, a shake). Any
   button wakes it where you left off, locks included (see
   [Saved setup](#saved-setup)); that press only wakes it, so press again
   to roll.
@@ -256,7 +259,8 @@ apps/dice_roller/        the app (copied to the badge)
     __init__.py          display_for(badge.model), shaker_for(badge.model)
     buttons.py           badge buttons -> game names
     tufty.py             Tufty 2350 display (colour, roll animation)
-    motion.py            the Multi-Sensor Stick's accelerometer (Tufty)
+    motion.py            the Multi-Sensor Stick's accelerometer
+    lights.py            the case lights, on while a shake's roll is shown
     badger.py            Badger 2350 display (e-ink, four greys, sleep)
     unsupported.py       message for a badge with no display yet
   icon.png               24x24 menu icon (tools/make_icon.py)
