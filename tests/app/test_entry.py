@@ -56,15 +56,31 @@ class Recorder:
 
 class FakeDisplay:
     events: ClassVar[list] = []
+    args: ClassVar[tuple] = ()
 
-    def __init__(self):
+    def __init__(self, *args):
         FakeDisplay.events.append(("init", type(self).__name__))
+        FakeDisplay.args = args
 
     def begin_frame(self):
         FakeDisplay.events.append(("begin",))
 
     def end_frame(self, app, now):
         FakeDisplay.events.append(("end", app.screen, now))
+
+
+class FakeShaker:
+    """Shakes when told; how many shakers were opened, and for which badges."""
+
+    opened: ClassVar[int] = 0
+
+    def __init__(self):
+        FakeShaker.opened += 1
+        self.shake_next = False
+
+    def shaken(self, _now):
+        shook, self.shake_next = self.shake_next, False
+        return shook
 
 
 class FakeTufty(FakeDisplay):
@@ -79,7 +95,7 @@ class FakeBadger(FakeDisplay):
 def entry(monkeypatch):
     """Load the entry file for a model; returns (module, badge, state, frame)."""
 
-    def load(model, saved=None):
+    def load(model, saved=None, stick=False):
         badge = FakeBadge(model)
         state = FakeState()
         state.saved.update(saved or {})
@@ -96,6 +112,9 @@ def entry(monkeypatch):
         for name, value in fakes.items():
             monkeypatch.setattr(builtins, name, value, raising=False)
         FakeDisplay.events = []
+        FakeShaker.opened = 0
+        motion = types.SimpleNamespace(open_shaker=lambda: FakeShaker() if stick else None)
+        monkeypatch.setitem(sys.modules, "devices.motion", motion)
         monkeypatch.setitem(sys.modules, "devices.tufty", types.SimpleNamespace(TuftyDisplay=FakeTufty))
         monkeypatch.setitem(sys.modules, "devices.badger", types.SimpleNamespace(BadgerDisplay=FakeBadger))
         spec = importlib.util.spec_from_file_location("dice_roller_entry", ENTRY)
@@ -179,3 +198,27 @@ def test_unsupported_model_shows_message_and_updates_display(entry):
     texts = [call[1][0] for call in builtins.screen.calls if call[0] == "text"]
     assert texts == ["Dice Roller:", "blinky not", "supported"] * 2
     assert [c for c in builtins.display.calls if c[0] == "update"] == [("update", ())]
+
+
+def test_a_shake_rolls_and_saves_on_the_tufty(entry):
+    module, _, state, frame = entry("tufty", stick=True)
+    frame()  # launch: presses and shakes are ignored for the first 400 ms
+    module.app.randint = lambda _lo, _hi: 4
+    module.shaker.shake_next = True
+    frame()
+    assert [d.value for d in module.app.dice.dice] == [4] * module.app.count
+    assert state.saved["dice_roller"]["values"][: module.app.count] == [4] * module.app.count
+
+
+@pytest.mark.parametrize("model", ["tufty", "badger"])
+@pytest.mark.parametrize("stick", [True, False])
+def test_the_display_is_given_the_shaker(entry, model, stick):
+    module, _, _, _ = entry(model, stick=stick)
+    assert FakeDisplay.args == (module.shaker,)
+    assert (module.shaker is not None) == stick
+
+
+def test_an_unsupported_badge_never_looks_for_the_stick(entry):
+    module, _, _, _ = entry("blinky", stick=True)
+    assert module.shaker is None
+    assert FakeShaker.opened == 0

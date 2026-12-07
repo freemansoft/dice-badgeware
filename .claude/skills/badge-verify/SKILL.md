@@ -172,6 +172,19 @@ Steps:
    (4-20), stopping at the ends; B accepts with a fresh roll.
 7. HOME opens the menu; reopen the app: the roll is as it was.
 8. Colours look right on the real screen (dark red dice, grey locked).
+9. Without the Multi-Sensor Stick the title reads **Roll Baby Roll**
+   and shaking does nothing.
+10. With the stick plugged in before launch, the title reads **Shake
+    Shake Shake**. A brisk shake rolls once, like DOWN: the case lights
+    come on, easy to see mid-shake, and the dice keep tumbling until the
+    badge is held still, then land and the lights go off. Keep shaking
+    and nothing more rolls until the badge is held still; locked dice
+    stay; on Setup a shake does nothing; a DOWN roll doesn't light the
+    case; B pressed mid-tumble turns the lights off.
+11. Walking with the badge on its lanyard, setting it down and knocking
+    it don't roll; nor does a drop onto something soft.
+12. On battery, compare the current (or the battery's drain over an
+    hour) with and without the stick.
 
 ### Badger 2350 checklist
 
@@ -186,6 +199,14 @@ Steps:
 6. Unplug USB and wait over 30 s: the badge sleeps. Any button wakes it
    where it was, locks included, and that press doesn't also roll.
 7. HOME opens the menu.
+8. With the Multi-Sensor Stick plugged in before launch, the title reads
+   **Shake Shake Shake**. A brisk shake rolls once; the case lights stay
+   on through the refresh, then go off. DOWN doesn't light them; Setup
+   ignores shakes.
+9. With the stick, on battery: after 30 s without a press or shake the
+   badge sleeps, and a shake doesn't wake it; a button does. On USB a
+   shake works however long it has been.
+10. With the stick: walking, setting it down and knocking it don't roll.
 
 ## Reporting
 

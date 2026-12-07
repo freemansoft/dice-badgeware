@@ -73,3 +73,29 @@ def test_same_frame_order():
     m = started()
     held = {"B", "A", "DOWN"}
     assert m.actions(R, set(held), held, 1000) == ["left", "roll", "configure"]
+
+
+def test_shake_rolls_on_roll_screen():
+    assert started().actions(R, set(), set(), 1000, shaken=True) == [controls.ROLL]
+
+
+def test_shake_does_nothing_on_setup():
+    m = started()
+    assert m.actions(K, set(), set(), 1000, shaken=True) == []
+    assert m.actions(R, set(), set(), 1010) == []  # nothing left queued for Roll
+
+
+def test_shake_at_launch_is_ignored():
+    m = controls.InputMapper()
+    assert m.actions(R, set(), set(), 0, shaken=True) == []
+    assert m.actions(R, set(), set(), 399, shaken=True) == []
+
+
+def test_shake_with_down_rolls_once():
+    assert started().actions(R, {"DOWN"}, {"DOWN"}, 1000, shaken=True) == [controls.ROLL]
+
+
+def test_titles_follow_the_stick():
+    assert controls.title(R, shaking=False) == "Roll Baby Roll"
+    assert controls.title(R, shaking=True) == "Shake Shake Shake"
+    assert controls.title(K, shaking=True) == "Setup"

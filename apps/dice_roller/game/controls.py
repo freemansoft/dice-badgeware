@@ -6,6 +6,9 @@ calls InputMapper.actions() once per frame. Pure Python, no Badgeware names.
 Roll screen:      A left, C right, UP lock (hold: unlock all), DOWN roll,
                   B configure.
 Configure screen: A left, C right, UP increase, DOWN decrease, B accept.
+
+A shake (game/shake.py, on a badge with an accelerometer) rolls on the
+Roll screen, like DOWN, and does nothing on the Configure screen.
 """
 
 A = "A"
@@ -51,6 +54,19 @@ LABELS = {
     ROLL_SCREEN: {A: "Left", B: "Setup", C: "Right", UP: "Lock", DOWN: "Roll"},
     CONFIG_SCREEN: {A: "Left", B: "Done", C: "Right", UP: "More", DOWN: "Less"},
 }
+# Each screen's title. While a shake rolls (a Multi-Sensor Stick is
+# plugged in and answering), the Roll screen's title says so.
+TITLES = {ROLL_SCREEN: "Roll Baby Roll", CONFIG_SCREEN: "Setup"}
+SHAKE_TITLE = "Shake Shake Shake"
+
+
+def title(screen, shaking):
+    """The title for this screen. shaking: a shake rolls right now."""
+    if screen == ROLL_SCREEN and shaking:
+        return SHAKE_TITLE
+    return TITLES[screen]
+
+
 # A second, smaller line for buttons that also do something when held.
 HOLD_LABELS = {
     ROLL_SCREEN: {UP: "hold: all"},
@@ -65,9 +81,9 @@ class InputMapper:
         self.up_pressed_at = None
         self.long_fired = False
 
-    def actions(self, screen, pressed, held, now):
+    def actions(self, screen, pressed, held, now, shaken=False):
         """Actions for this frame. pressed: buttons that went down this
-        frame; held: buttons down now."""
+        frame; held: buttons down now; shaken: a shake ended this frame."""
         if self.start is None:
             self.start = now
         if now - self.start < STARTUP_IGNORE_MS:
@@ -85,6 +101,8 @@ class InputMapper:
 
         mapping = MAPS[screen]
         result = [mapping[b] for b in ORDER if b in pressed]
+        if shaken and screen == ROLL_SCREEN and ROLL not in result:
+            result.append(ROLL)
 
         if (
             screen == ROLL_SCREEN
