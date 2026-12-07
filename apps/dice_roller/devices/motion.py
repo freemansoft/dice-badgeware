@@ -44,7 +44,7 @@ class Shaker:
 
     def tumbling(self, now):
         """True while the dice should keep tumbling after a shake."""
-        return not self.failed and self.detector.tumbling(now)
+        return stick_working(self) and self.detector.tumbling(now)
 
     def shaken(self, now):
         """Read once; True on the reading that completes a shake. After a
@@ -57,6 +57,12 @@ class Shaker:
             self.failed = True
             return False
         return self.detector.feed(g, now)
+
+
+def stick_working(shaker):
+    """True while a stick was found and still answers (shaker is
+    devices.shaker_for()'s, None without a stick)."""
+    return shaker is not None and not shaker.failed
 
 
 def open_shaker(i2c=None):

@@ -2,15 +2,15 @@
 
 Two to six dice, 4 to 20 faces each. Roll screen: A/C move, UP locks the
 highlighted die (hold UP: unlock all), DOWN rolls the unlocked dice, B
-opens Setup. Setup: A/C move, UP/DOWN change, B accepts. On a Tufty
-with Pimoroni's Multi-Sensor Stick, a shake also rolls.
+opens Setup. Setup: A/C move, UP/DOWN change, B accepts. With
+Pimoroni's Multi-Sensor Stick plugged in, a shake also rolls.
 
 This file only connects the pieces and runs the loop:
 
     game/     the rules and screens (plain Python, every badge)
     saving/   the saved record and reading/writing it on the badge
     devices/  buttons, one display per badge (picked by badge.model) and
-              the Tufty's optional accelerometer
+              the optional Multi-Sensor Stick
 """
 
 import os
@@ -30,7 +30,7 @@ except Exception:  # noqa: BLE001 - keep MicroPython's own seed
 record = store.load()
 app = DiceApp(record, random.randint)
 inputs = InputMapper()
-shaker = shaker_for(badge.model)  # None without a stick, and on the Badger
+shaker = shaker_for(badge.model)  # None without a stick, or on other badges
 view = display_for(badge.model, shaker)
 
 

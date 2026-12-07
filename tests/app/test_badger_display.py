@@ -10,9 +10,10 @@ import builtins
 import types
 
 import pytest
+from conftest import fake_shaker
 from devices import badger
 from game.app import DiceApp
-from game.controls import CONFIGURE, ROLL
+from game.controls import CONFIGURE, RIGHT, ROLL
 from saving import record
 
 
@@ -137,8 +138,11 @@ def test_each_screen_names_what_its_buttons_do(env):
 
 
 def shaker(shook_at=None, failed=False):
-    """A stand-in for devices/motion.Shaker."""
-    return types.SimpleNamespace(shook_at=shook_at, failed=failed)
+    return fake_shaker(shook_at=shook_at, failed=failed)
+
+
+def lights(env):
+    return [c for c in env.calls if c[0] == "lights"]
 
 
 def test_title_says_shake_with_the_stick(env):
@@ -163,7 +167,7 @@ def test_down_roll_does_not_light_the_case(env):
     d.end_frame(a, 0)
     a.apply(ROLL, 100)
     d.end_frame(a, 100)
-    assert not [c for c in env.calls if c[0] == "lights"]
+    assert not lights(env)
 
 
 def test_with_a_stick_it_polls_instead_of_waiting(env):
@@ -204,3 +208,35 @@ def test_with_a_stick_on_usb_it_never_sleeps(env):
     d.end_frame(a, 0)
     d.end_frame(a, 10 * badger.SLEEP_AFTER_MS)
     assert "sleep" not in env.calls
+
+
+def test_a_later_refresh_after_a_shake_does_not_light_the_case(env):
+    a = app()
+    d = badger.BadgerDisplay(shaker(shook_at=100))
+    d.end_frame(a, 0)
+    a.apply(ROLL, 100)  # the shake's roll: lit through its refresh
+    d.end_frame(a, 100)
+    env.calls.clear()
+    a.apply(RIGHT, 2000)  # the next refresh just moves the highlight
+    d.end_frame(a, 2000)
+    assert not lights(env)
+
+
+def test_with_a_stick_a_held_button_restarts_the_sleep_timer(env):
+    env.usb = False
+    d = badger.BadgerDisplay(shaker())
+    a = app()
+    d.end_frame(a, 0)
+    env.held = ["UP"]
+    d.end_frame(a, 20_000)
+    env.held = []
+    d.end_frame(a, 40_000)
+    assert "sleep" not in env.calls
+
+
+def test_once_the_stick_stops_answering_it_waits_as_without_one(env):
+    d = badger.BadgerDisplay(shaker(failed=True))
+    a = app()
+    d.end_frame(a, 0)
+    assert env.calls[-1] == ("wait", 30_000)
+    assert "Roll Baby Roll" in env.screen.texts

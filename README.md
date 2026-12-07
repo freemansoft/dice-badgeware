@@ -53,14 +53,13 @@ shaking the badge rolls the unlocked dice, the same as DOWN.
 - Shaking does nothing on the Setup screen. DOWN still rolls.
 - The stick is looked for when the app opens; plugged in later, it
   works from the next launch. Unplugged while the app runs, shaking
-  stops, the title goes back to **Roll Baby Roll** and the buttons
-  carry on.
+  stops, the title goes back to **Roll Baby Roll** (on the Badger, at
+  its next refresh) and the buttons carry on.
 - Only the stick's accelerometer is used, and its gyro is turned off.
   The battery cost hasn't been measured yet.
 
-On battery the Badger still sleeps after 30 seconds without a press or
-a shake, and a sleeping Badger ignores shakes: press a button to wake
-it first. On USB it never sleeps. The numbers above are starting values
+A Badger on battery still sleeps, and ignores shakes while it does (see
+[Badger notes](#badger-notes)). The numbers above are starting values
 in `apps/dice_roller/game/shake.py`.
 
 ### Configure screen
@@ -188,10 +187,11 @@ number.
 - To unlock all dice, hold UP until the screen has changed twice (the
   first refresh shows the single lock).
 - On battery the badge sleeps after 30 seconds without a press (or,
-  with the Multi-Sensor Stick, a shake). Any
-  button wakes it where you left off, locks included (see
-  [Saved setup](#saved-setup)); that press only wakes it, so press again
-  to roll.
+  with the Multi-Sensor Stick, a shake). Any button wakes it where you
+  left off, locks included (see [Saved setup](#saved-setup)); that
+  press only wakes it, so press again to roll. A sleeping Badger
+  ignores shakes: press a button to wake it first. On USB it never
+  sleeps.
 
 ## Development
 

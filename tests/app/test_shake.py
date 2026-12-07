@@ -7,6 +7,7 @@ one every 10 ms, about as often as the Tufty draws a frame.
 import math
 import types
 
+from conftest import fake_shaker
 from game.shake import ShakeDetector, rolled_by_shake
 
 STEP = 10
@@ -26,6 +27,16 @@ def shakes(*parts, detector=None):
     detector = detector or ShakeDetector()
     readings = sorted({t: g for part in parts for t, g in part}.items())
     return [t for t, g in readings if detector.feed(g, t)]
+
+
+def shaken_at_800():
+    detector = ShakeDetector()
+    assert shakes(still(0, 400), swing(500), swing(650), swing(800), detector=detector) == [800]
+    return detector
+
+
+def restless(t0, t1):
+    return [(t, 1.4) for t in range(t0, t1, STEP)]
 
 
 def test_three_swings_after_stillness_shake_once():
@@ -50,14 +61,11 @@ def test_no_shake_before_the_badge_was_still():
 
 
 def test_second_shake_needs_stillness_first():
-    detector = ShakeDetector()
-    first = shakes(still(0, 400), swing(500), swing(650), swing(800), detector=detector)
-    restless = [(t, 1.4) for t in range(810, 1300, STEP)]
-    for t in (900, 1050, 1200):
-        restless = [(rt, 2.5 if rt == t else g) for rt, g in restless]
-    second = shakes(restless, detector=detector)
+    detector = shaken_at_800()
+    hard = (900, 1050, 1200)  # swings with no stillness between
+    second = shakes([(t, 2.5 if t in hard else g) for t, g in restless(820, 1300)], detector=detector)
     third = shakes(still(1300, 1700), swing(1800), swing(1950), swing(2100), detector=detector)
-    assert (first, second, third) == ([800], [], [2100])
+    assert (second, third) == ([], [2100])
 
 
 def drop():
@@ -81,16 +89,6 @@ def test_an_up_and_down_shake_rolls():
     assert len(shakes(still(0, 400), shake)) >= 1
 
 
-def shaken_at_800():
-    detector = ShakeDetector()
-    assert shakes(still(0, 400), swing(500), swing(650), swing(800), detector=detector) == [800]
-    return detector
-
-
-def restless(t0, t1):
-    return [(t, 1.4) for t in range(t0, t1, STEP)]
-
-
 def test_no_tumbling_before_a_shake():
     assert not ShakeDetector().tumbling(0)
 
@@ -112,7 +110,7 @@ def test_tumbling_stops_after_three_seconds():
 
 
 def test_rolled_by_shake_only_when_the_last_roll_was_the_shake():
-    shaker = types.SimpleNamespace(shook_at=800)
+    shaker = fake_shaker(shook_at=800)
     assert rolled_by_shake(types.SimpleNamespace(rolled_at=800), shaker)
     assert not rolled_by_shake(types.SimpleNamespace(rolled_at=900), shaker)  # DOWN since
     assert not rolled_by_shake(types.SimpleNamespace(rolled_at=None), shaker)

@@ -54,15 +54,15 @@ LABELS = {
     ROLL_SCREEN: {A: "Left", B: "Setup", C: "Right", UP: "Lock", DOWN: "Roll"},
     CONFIG_SCREEN: {A: "Left", B: "Done", C: "Right", UP: "More", DOWN: "Less"},
 }
-# Each screen's title. With a Multi-Sensor Stick that answers, the Roll
-# screen's title says a shake rolls.
+# Each screen's title. While a shake rolls (a Multi-Sensor Stick is
+# plugged in and answering), the Roll screen's title says so.
 TITLES = {ROLL_SCREEN: "Roll Baby Roll", CONFIG_SCREEN: "Setup"}
 SHAKE_TITLE = "Shake Shake Shake"
 
 
-def title(screen, shaker):
-    """The title for this screen; shaker is devices.shaker_for()'s."""
-    if screen == ROLL_SCREEN and shaker is not None and not shaker.failed:
+def title(screen, shaking):
+    """The title for this screen. shaking: a shake rolls right now."""
+    if screen == ROLL_SCREEN and shaking:
         return SHAKE_TITLE
     return TITLES[screen]
 

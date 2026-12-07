@@ -1,9 +1,11 @@
 """devices/motion.py (the Multi-Sensor Stick's accelerometer) against a
-fake I2C bus, and devices.shaker_for(), which offers it on the Tufty only."""
+fake I2C bus, and devices.shaker_for(), which offers it to the badges
+with a display."""
 
 import struct
 
 import pytest
+from conftest import fake_shaker
 from devices import motion, shaker_for
 
 ADDRESS = 0x6A
@@ -65,28 +67,42 @@ def test_read_error_stops_shaking():
     assert i2c.reads == 0  # gave up after the error
 
 
-def test_shaken_feeds_the_detector():
+def shaken_once():
+    """A shaker fed 400 ms of rest then three 3 g swings, one reading every
+    10 ms: the shake is recognised at 440. Returns (i2c, shaker, results)."""
     still = [(0, 0, 4096)] * 40
     swing = [(0, 0, 4096 * 3), (0, 0, 4096)]
     i2c = FakeI2C(readings=still + swing * 3)
     shaker = motion.open_shaker(i2c)
-    got = [shaker.shaken(t) for t in range(0, 460, 10)]
+    return i2c, shaker, [shaker.shaken(t) for t in range(0, 460, 10)]
+
+
+def test_shaken_feeds_the_detector():
+    _, _, got = shaken_once()
     assert got.count(True) == 1 and got[-2] is True
 
 
-def test_shaker_only_on_badges_with_a_display():
+def test_shaker_only_on_badges_with_a_display(monkeypatch):
+    monkeypatch.setattr(motion, "open_shaker", lambda: "a shaker")
+    assert shaker_for("tufty") == "a shaker"
+    assert shaker_for("badger") == "a shaker"
     assert shaker_for("blinky") is None
-    assert shaker_for("tufty") is None  # no machine module on a desktop
-    assert shaker_for("badger") is None
+
+
+def test_no_shaker_when_opening_fails(monkeypatch):
+    monkeypatch.setattr(motion, "open_shaker", lambda: 1 / 0)
+    assert shaker_for("tufty") is None
+
+
+def test_stick_working():
+    _, shaker, _ = shaken_once()
+    assert motion.stick_working(shaker)
+    assert not motion.stick_working(None)
+    assert not motion.stick_working(fake_shaker(failed=True))
 
 
 def test_a_shake_tumbles_until_a_read_error():
-    still = [(0, 0, 4096)] * 40
-    swing = [(0, 0, 4096 * 3), (0, 0, 4096)]
-    i2c = FakeI2C(readings=still + swing * 3)
-    shaker = motion.open_shaker(i2c)
-    for t in range(0, 460, 10):
-        shaker.shaken(t)
+    i2c, shaker, _ = shaken_once()
     assert shaker.shook_at == 440
     assert shaker.tumbling(450)
     i2c.fail = True

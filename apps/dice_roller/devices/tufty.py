@@ -15,7 +15,7 @@ DOWN on its right edge, so their labels go beside them):
 
     +------------------------------------+---------+
     | Roll Baby Roll / Setup    total / count |  title bar 0-31
-    (Shake Shake Shake instead of Roll Baby Roll when a shake rolls)
+    (Shake Shake Shake instead while a Multi-Sensor Stick answers)
     +------------------------------------+         |
     |                                    |  Lock   |  UP at y ~85
     |      dice area 264 x 180           |         |
@@ -34,6 +34,7 @@ set), falling back to a pixel font if it can't be loaded. The simulator tests
 import random
 
 from devices.lights import CaseLights
+from devices.motion import stick_working
 from game.controls import A, B, C, CONFIG_SCREEN, DOWN, HOLD_LABELS, LABELS, ROLL_SCREEN, UP, title
 from game.layout import grid_slots
 from game.shake import rolled_by_shake
@@ -116,6 +117,7 @@ class TuftyDisplay:
         if app.screen == ROLL_SCREEN:
             self._draw_roll(app, now)
         else:
+            self.lights.set(False)  # Setup opened mid-tumble: no dice to land
             self._draw_config(app)
         self._draw_labels(app.screen)
 
@@ -190,7 +192,7 @@ class TuftyDisplay:
             for i, die in enumerate(dice)
         ]
         self._rect(0, 0, WIDTH, HEADER_H, self.pens["roll_header"])
-        self._text(title(ROLL_SCREEN, self.shaker), 10, 5, SIZE_HEADER, self.pens["label"])
+        self._text(title(ROLL_SCREEN, stick_working(self.shaker)), 10, 5, SIZE_HEADER, self.pens["label"])
         total = "Total  {}".format(sum(shown))
         w, _ = self._measure(total, SIZE_HEADER)
         self._text(total, RIGHT_EDGE - w, 5, SIZE_HEADER, self.pens["label"])
@@ -204,7 +206,7 @@ class TuftyDisplay:
 
     def _draw_config(self, app):
         self._rect(0, 0, WIDTH, HEADER_H, self.pens["config_header"])
-        self._text(title(CONFIG_SCREEN, self.shaker), 10, 5, SIZE_HEADER, self.pens["label"])
+        self._text(title(CONFIG_SCREEN, stick_working(self.shaker)), 10, 5, SIZE_HEADER, self.pens["label"])
         field = "Dice  {}".format(app.count)
         w, _ = self._measure(field, SIZE_HEADER)
         x = RIGHT_EDGE - w

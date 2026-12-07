@@ -177,9 +177,10 @@ Steps:
 10. With the stick plugged in before launch, the title reads **Shake
     Shake Shake**. A brisk shake rolls once, like DOWN: the case lights
     come on, easy to see mid-shake, and the dice keep tumbling until the
-    badge is held still, then land and the lights go off. Keep shaking and nothing more rolls
-    until the badge is held still; locked dice stay; on Setup a shake
-    does nothing; a DOWN roll doesn't light the case.
+    badge is held still, then land and the lights go off. Keep shaking
+    and nothing more rolls until the badge is held still; locked dice
+    stay; on Setup a shake does nothing; a DOWN roll doesn't light the
+    case; B pressed mid-tumble turns the lights off.
 11. Walking with the badge on its lanyard, setting it down and knocking
     it don't roll; nor does a drop onto something soft.
 12. On battery, compare the current (or the battery's drain over an

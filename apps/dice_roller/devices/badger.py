@@ -17,8 +17,10 @@ firmware's wait can't be used: it only watches the buttons, so a shake
 would go unread. Instead each frame polls and returns, so the sensor is
 read every frame, and on battery the badge sleeps (badge.sleep(), as the
 firmware's wait does) after SLEEP_AFTER_MS without a refresh or a held
-button. A sleeping Badger needs a press to wake. The case lights are on
-through the refresh that shows a shake's roll.
+button. A sleeping Badger needs a press to wake. If the stick stops
+answering, it waits as without one again (and the title changes back at
+the next refresh). The case lights are on through the refresh that shows
+a shake's roll.
 
 Screen layout (A, B, C sit below the screen, UP and DOWN on its right
 edge, so their labels go beside them):
@@ -41,6 +43,7 @@ shades and positions pinned here.
 """
 
 from devices.lights import CaseLights
+from devices.motion import stick_working
 from game.controls import A, B, C, CONFIG_SCREEN, DOWN, HOLD_LABELS, LABELS, ROLL_SCREEN, UP, title
 from game.layout import grid_slots
 from game.shake import rolled_by_shake
@@ -129,7 +132,7 @@ class BadgerDisplay:
             self.idle_since = now
             badge.poll()  # keep polling so a long press is measured
             return
-        if self.shaker is None:
+        if not stick_working(self.shaker):  # none, or it stopped answering
             wait_for_button_or_alarm(timeout=SLEEP_AFTER_MS)
             return
         if now - self.idle_since >= SLEEP_AFTER_MS and not badge.usb_connected():
@@ -220,7 +223,7 @@ class BadgerDisplay:
 
     def _draw_roll(self, app):
         dice = app.dice.dice
-        self._header(title(ROLL_SCREEN, self.shaker), "Total  {}".format(app.dice.total()), "black")
+        self._header(title(ROLL_SCREEN, stick_working(self.shaker)), "Total  {}".format(app.dice.total()), "black")
         black = self.pens["black"]
         for i, (cx, cy, half) in enumerate(self.layouts[len(dice)]):
             die = dice[i]
@@ -229,7 +232,7 @@ class BadgerDisplay:
             self._centred("d{}".format(die.faces), cx, cy + half - 10, SIZE_TYPE, black)
 
     def _draw_config(self, app):
-        self._header(title(CONFIG_SCREEN, self.shaker), "Dice  {}".format(app.count), "dark", pill=app.cursor == 0)
+        self._header(title(CONFIG_SCREEN, stick_working(self.shaker)), "Dice  {}".format(app.count), "dark", pill=app.cursor == 0)
         for i, (cx, cy, half) in enumerate(self.layouts[app.count]):
             self._die(cx, cy, half, app.cursor == i + 1, False)
             self._centred("d{}".format(app.faces[i]), cx, cy, SIZE_FACES, self.pens["black"])
